@@ -212,7 +212,7 @@ class VehicleViewModel(
 
     // --- Helper to seed Default Reminders ---
     private suspend fun generateDefaultRemindersForVehicle(vehicleId: Long, mileage: Int, insExp: String, inspExp: String) {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
 
         // 1. Insurance reminder (14 days before expire)
@@ -299,7 +299,7 @@ class VehicleViewModel(
             val csvContent = CsvExporter.build(vehicles, maintenance, fuel)
 
             try {
-                val fileName = "Family_Car_Record_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.csv"
+                val fileName = "Family_Car_Record_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.csv"
                 val file = File(context.cacheDir, fileName)
                 // UTF-8 + BOM: 엑셀에서 한글이 깨지지 않으면서 EUC-KR에 없는 문자(이모지 등)도 잃지 않는다.
                 file.writeText(CsvExporter.UTF8_BOM + csvContent, CsvExporter.CSV_CHARSET)

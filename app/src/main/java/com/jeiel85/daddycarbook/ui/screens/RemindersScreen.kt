@@ -56,7 +56,7 @@ fun RemindersScreen(
 
     val calendar = Calendar.getInstance()
     var selectedDateFormatted = remember {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         sdf.format(Date())
     }
 
@@ -73,8 +73,8 @@ fun RemindersScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val fm = String.format("%02d", sMonth + 1)
-                val fd = String.format("%02d", sDay)
+                val fm = String.format(Locale.US, "%02d", sMonth + 1)
+                val fd = String.format(Locale.US, "%02d", sDay)
                 dueDate = "$sYear-$fm-$fd"
             },
             calendar.get(Calendar.YEAR),
@@ -203,17 +203,18 @@ fun RemindersScreen(
                                 onClick = {
                                     // 예정 날짜는 필수, 주행거리는 비우면 0(사용 안 함).
                                     val parsedMileage = if (dueMileage.isBlank()) 0 else InputParsing.parseMileage(dueMileage)
+                                    val normalizedDueDate = InputParsing.normalizeIsoDate(dueDate)
                                     formError = when {
                                         title.isBlank() -> "알림 제목을 적어주세요."
-                                        !InputParsing.isValidIsoDate(dueDate) -> "예정 날짜는 YYYY-MM-DD 형식의 실제 날짜로 적어주세요."
+                                        normalizedDueDate == null -> "예정 날짜는 YYYY-MM-DD 형식의 실제 날짜로 적어주세요."
                                         parsedMileage == null -> "주행거리는 숫자만 적어주세요."
                                         else -> null
                                     }
-                                    if (formError != null || parsedMileage == null) return@Button
+                                    if (formError != null || parsedMileage == null || normalizedDueDate == null) return@Button
                                     viewModel.addManualReminder(
                                         vehicleId = activeVehicle.id,
                                         title = title,
-                                        dueDate = dueDate,
+                                        dueDate = normalizedDueDate,
                                         dueMileage = parsedMileage
                                     )
                                     showAddAlert = false

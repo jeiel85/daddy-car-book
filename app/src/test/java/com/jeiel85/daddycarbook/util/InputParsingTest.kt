@@ -12,6 +12,7 @@ class InputParsingTest {
     fun parseAmount_acceptsThousandsSeparatorsAndWhitespace() {
         assertEquals(50_000L, InputParsing.parseAmount("50,000"))
         assertEquals(1_234_567L, InputParsing.parseAmount(" 1,234,567 "))
+        assertEquals(500L, InputParsing.parseAmount("500"))
         assertEquals(0L, InputParsing.parseAmount("0"))
     }
 
@@ -56,5 +57,41 @@ class InputParsingTest {
         assertFalse(InputParsing.isValidIsoDate("2026/12/03"))
         assertFalse(InputParsing.isValidIsoDate("2026-1-3"))
         assertFalse(InputParsing.isValidIsoDate(""))
+    }
+
+    @Test
+    fun parseAmount_rejectsMisplacedThousandsSeparators() {
+        // 쉼표를 그냥 지우면 "50,00"이 5000으로 저장된다(PR #2 리뷰 지적 회귀 테스트).
+        assertNull(InputParsing.parseAmount("50,00"))
+        assertNull(InputParsing.parseAmount("5,0000"))
+        assertNull(InputParsing.parseAmount(",500"))
+        assertNull(InputParsing.parseAmount("500,"))
+        assertNull(InputParsing.parseAmount("1,,000"))
+        assertNull(InputParsing.parseAmount("1234,567"))
+        assertNull(InputParsing.parseMileage("42,00"))
+    }
+
+    @Test
+    fun parsing_acceptsLocaleDigits() {
+        // ar-EG(아랍-인도 숫자)·fa-IR(페르시아 숫자) 키보드 입력
+        assertEquals(50_000L, InputParsing.parseAmount("٥٠,٠٠٠"))
+        assertEquals(42_000, InputParsing.parseMileage("۴۲۰۰۰"))
+        assertEquals(32.5, InputParsing.parseLiters("٣٢.٥")!!, 0.0)
+    }
+
+    @Test
+    fun normalizeIsoDate_convertsLocaleDigitsAndRejectsInvalid() {
+        assertEquals("2026-12-03", InputParsing.normalizeIsoDate("2026-12-03"))
+        // 예전 버전이 ar-EG·fa-IR 로캘 SimpleDateFormat/String.format으로 만든 날짜
+        assertEquals("2026-12-03", InputParsing.normalizeIsoDate("٢٠٢٦-١٢-٠٣"))
+        assertEquals("2027-06-01", InputParsing.normalizeIsoDate("۲۰۲۷-۰۶-۰۱"))
+        assertNull(InputParsing.normalizeIsoDate("٢٠٢٦-١٣-٠٣"))
+        assertNull(InputParsing.normalizeIsoDate(""))
+    }
+
+    @Test
+    fun toAsciiDigits_leavesOtherCharactersAlone() {
+        assertEquals("2026-12", InputParsing.toAsciiDigits("٢٠٢٦-١٢"))
+        assertEquals("엔진오일 2026", InputParsing.toAsciiDigits("엔진오일 2026"))
     }
 }

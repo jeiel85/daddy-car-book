@@ -73,12 +73,12 @@ fun MaintenanceScreen(
     // Seed defaults
     val calendar = Calendar.getInstance()
     var selectedDateFormatted = remember {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         sdf.format(Date())
     }
 
     fun updateIntervals(cat: String, currentMil: Int) {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
         when (cat) {
             "엔진오일" -> {
@@ -137,8 +137,8 @@ fun MaintenanceScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val fm = String.format("%02d", sMonth + 1)
-                val fd = String.format("%02d", sDay)
+                val fm = String.format(Locale.US, "%02d", sMonth + 1)
+                val fd = String.format(Locale.US, "%02d", sDay)
                 if (isNext) {
                     nextDueDate = "$sYear-$fm-$fd"
                 } else {
@@ -389,7 +389,8 @@ fun MaintenanceScreen(
                         val cLong = InputParsing.parseAmount(cost)
                         // 다음 정비 주기는 선택 입력: 비우면 알림을 만들지 않고, 적었으면 형식이 맞아야 한다.
                         val dueMileage = if (nextDueMileage.isBlank()) 0 else InputParsing.parseMileage(nextDueMileage)
-                        val dueDateOk = nextDueDate.isBlank() || InputParsing.isValidIsoDate(nextDueDate)
+                        val normalizedDueDate = if (nextDueDate.isBlank()) "" else InputParsing.normalizeIsoDate(nextDueDate)
+                        val dueDateOk = normalizedDueDate != null
                         val finalCategory = if (selectedCategory == "기타 정비") customCategory else selectedCategory
 
                         if (mInt == null) mileageError = "주행거리는 숫자만 적어주세요."
@@ -399,7 +400,7 @@ fun MaintenanceScreen(
                             dueMileage == null -> "다음 정비 주행거리는 숫자만 적어주세요."
                             else -> null
                         }
-                        if (finalCategory.isBlank() || mInt == null || cLong == null || dueMileage == null || !dueDateOk) {
+                        if (finalCategory.isBlank() || mInt == null || cLong == null || dueMileage == null || normalizedDueDate == null) {
                             return@DadsButton
                         }
 
@@ -410,7 +411,7 @@ fun MaintenanceScreen(
                             mileage = mInt,
                             cost = cLong,
                             memo = memo,
-                            nextDueDate = nextDueDate,
+                            nextDueDate = normalizedDueDate,
                             nextDueMileage = dueMileage
                         )
                         showAddForm = false

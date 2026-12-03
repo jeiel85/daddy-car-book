@@ -81,8 +81,8 @@ fun VehicleFormScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val formattedMonth = String.format("%02d", sMonth + 1)
-                val formattedDay = String.format("%02d", sDay)
+                val formattedMonth = String.format(Locale.US, "%02d", sMonth + 1)
+                val formattedDay = String.format(Locale.US, "%02d", sDay)
                 onDateSelected("$sYear-$formattedMonth-$formattedDay")
             },
             calendar.get(Calendar.YEAR),

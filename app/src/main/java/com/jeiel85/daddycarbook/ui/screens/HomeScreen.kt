@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.jeiel85.daddycarbook.MainActivity
+import com.jeiel85.daddycarbook.util.InputParsing
 import com.jeiel85.daddycarbook.data.model.Vehicle
 import com.jeiel85.daddycarbook.ui.component.*
 import com.jeiel85.daddycarbook.ui.navigation.Screen
@@ -52,15 +53,15 @@ fun HomeScreen(
 
     // Aggregate monthly costs (Current Month)
     val currentMonthStr = remember {
-        SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date())
+        SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
     }
 
     val currentMonthMaintenanceCost = remember(maintenanceRecords, currentMonthStr) {
-        maintenanceRecords.filter { it.date.startsWith(currentMonthStr) }.sumOf { it.cost }
+        maintenanceRecords.filter { InputParsing.toAsciiDigits(it.date).startsWith(currentMonthStr) }.sumOf { it.cost }
     }
 
     val currentMonthFuelCost = remember(fuelRecords, currentMonthStr) {
-        fuelRecords.filter { it.date.startsWith(currentMonthStr) }.sumOf { it.amount }
+        fuelRecords.filter { InputParsing.toAsciiDigits(it.date).startsWith(currentMonthStr) }.sumOf { it.amount }
     }
 
     Scaffold(

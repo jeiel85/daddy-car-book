@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.jeiel85.daddycarbook.ui.component.*
+import com.jeiel85.daddycarbook.util.InputParsing
 import com.jeiel85.daddycarbook.ui.theme.GoldYellow
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
 import com.jeiel85.daddycarbook.ui.theme.SlateBlue
@@ -44,7 +45,7 @@ fun StatisticsScreen(
 
     // Aggregate and filter past 6 months
     val statsList = remember(maintenanceRecords, fuelRecords) {
-        val sdf = SimpleDateFormat("yyyy-MM", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM", Locale.US)
         val cal = Calendar.getInstance()
         val list = mutableListOf<MonthStat>()
 
@@ -52,8 +53,8 @@ fun StatisticsScreen(
         for (i in 0 until 6) {
             val monthStr = sdf.format(cal.time)
             
-            val mCost = maintenanceRecords.filter { it.date.startsWith(monthStr) }.sumOf { it.cost }
-            val fCost = fuelRecords.filter { it.date.startsWith(monthStr) }.sumOf { it.amount }
+            val mCost = maintenanceRecords.filter { InputParsing.toAsciiDigits(it.date).startsWith(monthStr) }.sumOf { it.cost }
+            val fCost = fuelRecords.filter { InputParsing.toAsciiDigits(it.date).startsWith(monthStr) }.sumOf { it.amount }
             
             list.add(MonthStat(monthStr, mCost, fCost))
             cal.add(Calendar.MONTH, -1)

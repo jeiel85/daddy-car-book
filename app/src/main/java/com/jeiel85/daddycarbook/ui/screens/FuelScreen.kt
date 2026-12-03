@@ -66,7 +66,7 @@ fun FuelScreen(
 
     val calendar = Calendar.getInstance()
     var selectedDateFormatted = remember {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         sdf.format(Date())
     }
 
@@ -88,8 +88,8 @@ fun FuelScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val fm = String.format("%02d", sMonth + 1)
-                val fd = String.format("%02d", sDay)
+                val fm = String.format(Locale.US, "%02d", sMonth + 1)
+                val fd = String.format(Locale.US, "%02d", sDay)
                 date = "$sYear-$fm-$fd"
             },
             calendar.get(Calendar.YEAR),
@@ -99,9 +99,9 @@ fun FuelScreen(
     }
 
     // Calculations
-    val monthStr = remember { SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date()) }
+    val monthStr = remember { SimpleDateFormat("yyyy-MM", Locale.US).format(Date()) }
     val thisMonthFuelTotal = remember(records, monthStr) {
-        records.filter { it.date.startsWith(monthStr) }.sumOf { it.amount }
+        records.filter { InputParsing.toAsciiDigits(it.date).startsWith(monthStr) }.sumOf { it.amount }
     }
 
     Scaffold(
