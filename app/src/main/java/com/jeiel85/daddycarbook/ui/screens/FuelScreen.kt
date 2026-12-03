@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.jeiel85.daddycarbook.data.model.FuelRecord
+import com.jeiel85.daddycarbook.util.InputParsing
 import com.jeiel85.daddycarbook.ui.component.*
 import com.jeiel85.daddycarbook.ui.navigation.Screen
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
@@ -76,6 +77,9 @@ fun FuelScreen(
             amount = ""
             liters = ""
             memo = ""
+            amountError = null
+            litersError = null
+            mileageError = null
         }
     }
 
@@ -185,7 +189,7 @@ fun FuelScreen(
                     value = amount,
                     onValueChange = {
                         amount = it
-                        amountError = if (it.toLongOrNull() == null) "주유비 금액은 정수 숫자만 입력 가능합니다." else null
+                        amountError = if (InputParsing.parseAmount(it) == null) "주유비 금액은 정수 숫자만 입력 가능합니다." else null
                     },
                     label = "주유 금액 (원)*",
                     placeholder = "예: 50000",
@@ -200,7 +204,8 @@ fun FuelScreen(
                         value = liters,
                         onValueChange = {
                             liters = it
-                            litersError = if (it.toDoubleOrNull() == null) "소수점 숫자로 적어주세요." else null
+                            // 리터는 선택 입력이라 비워 두면 오류가 아니다.
+                            litersError = if (it.isNotBlank() && InputParsing.parseLiters(it) == null) "소수점 숫자로 적어주세요." else null
                         },
                         label = "주유 리터 (L)",
                         placeholder = "예: 32.5",
@@ -215,7 +220,7 @@ fun FuelScreen(
                         value = mileage,
                         onValueChange = {
                             mileage = it
-                            mileageError = if (it.toIntOrNull() == null) "주행거리는 숫자만 적어주세요." else null
+                            mileageError = if (InputParsing.parseMileage(it) == null) "주행거리는 숫자만 적어주세요." else null
                         },
                         label = "당시 주행거리 (km)*",
                         placeholder = "예: 42000",
@@ -239,11 +244,21 @@ fun FuelScreen(
                 DadsButton(
                     text = "주유 영수증 기록 저장",
                     onClick = {
-                        val amtLong = amount.toLongOrNull() ?: 0L
-                        val litDouble = liters.toDoubleOrNull() ?: 0.0
-                        val milInt = mileage.toIntOrNull() ?: 0
+                        val amtLong = InputParsing.parseAmount(amount)
+                        // 리터는 선택 입력: 비어 있으면 0, 적었는데 해석이 안 되면 0으로 저장하지 않고 막는다.
+                        val litDouble = if (liters.isBlank()) 0.0 else InputParsing.parseLiters(liters)
+                        val milInt = InputParsing.parseMileage(mileage)
 
-                        if (amtLong <= 0 || milInt <= 0) {
+                        if (amtLong == null || amtLong <= 0) {
+                            amountError = "주유 금액을 0보다 큰 숫자로 적어주세요."
+                        }
+                        if (litDouble == null) {
+                            litersError = "소수점 숫자로 적어주세요."
+                        }
+                        if (milInt == null || milInt <= 0) {
+                            mileageError = "주행거리를 0보다 큰 숫자로 적어주세요."
+                        }
+                        if (amtLong == null || amtLong <= 0 || litDouble == null || milInt == null || milInt <= 0) {
                             return@DadsButton
                         }
 

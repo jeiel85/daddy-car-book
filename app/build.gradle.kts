@@ -119,7 +119,11 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      signingConfig = signingConfigs.getByName("debugConfig")
+      // debug.keystore is gitignored, so a fresh clone (or CI) does not have it. Fall back to AGP's
+      // default ~/.android/debug.keystore instead of failing assembleDebug on a missing file.
+      if (file("${rootDir}/debug.keystore").exists()) {
+        signingConfig = signingConfigs.getByName("debugConfig")
+      }
     }
   }
   compileOptions {

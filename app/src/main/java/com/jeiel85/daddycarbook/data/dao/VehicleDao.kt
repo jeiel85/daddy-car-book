@@ -26,6 +26,27 @@ interface VehicleDao {
     @Delete
     suspend fun deleteVehicle(vehicle: Vehicle)
 
+    @Query("DELETE FROM maintenance_records WHERE vehicleId = :vehicleId")
+    suspend fun deleteMaintenanceRecordsForVehicle(vehicleId: Long)
+
+    @Query("DELETE FROM fuel_records WHERE vehicleId = :vehicleId")
+    suspend fun deleteFuelRecordsForVehicle(vehicleId: Long)
+
+    @Query("DELETE FROM vehicle_reminders WHERE vehicleId = :vehicleId")
+    suspend fun deleteRemindersForVehicle(vehicleId: Long)
+
+    /**
+     * 차량과 그 차량의 정비·주유·알림 기록을 한 트랜잭션으로 지운다.
+     * 테이블 사이에 외래 키가 없어서 차량만 지우면 기록이 고아로 남아 CSV 내보내기·전체 집계에 계속 섞인다.
+     */
+    @Transaction
+    suspend fun deleteVehicleWithRecords(vehicle: Vehicle) {
+        deleteMaintenanceRecordsForVehicle(vehicle.id)
+        deleteFuelRecordsForVehicle(vehicle.id)
+        deleteRemindersForVehicle(vehicle.id)
+        deleteVehicle(vehicle)
+    }
+
 
     // --- Maintenance Queries ---
     @Query("SELECT * FROM maintenance_records ORDER BY date DESC")
