@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.jeiel85.daddycarbook.data.model.VehicleReminder
 import com.jeiel85.daddycarbook.ui.component.*
+import com.jeiel85.daddycarbook.util.InputParsing
 import com.jeiel85.daddycarbook.ui.navigation.Screen
 import com.jeiel85.daddycarbook.ui.theme.GoldYellow
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
@@ -51,10 +52,11 @@ fun RemindersScreen(
     var title by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
     var dueMileage by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf<String?>(null) }
 
     val calendar = Calendar.getInstance()
     var selectedDateFormatted = remember {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         sdf.format(Date())
     }
 
@@ -63,6 +65,7 @@ fun RemindersScreen(
             title = ""
             dueDate = selectedDateFormatted
             dueMileage = selectedVehicle?.currentMileage?.toString() ?: ""
+            formError = null
         }
     }
 
@@ -70,8 +73,8 @@ fun RemindersScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val fm = String.format("%02d", sMonth + 1)
-                val fd = String.format("%02d", sDay)
+                val fm = String.format(Locale.US, "%02d", sMonth + 1)
+                val fd = String.format(Locale.US, "%02d", sDay)
                 dueDate = "$sYear-$fm-$fd"
             },
             calendar.get(Calendar.YEAR),
@@ -175,6 +178,13 @@ fun RemindersScreen(
                             placeholder = "예: 52000 (0 지정 시 사용 안 함)",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
+                        formError?.let { message ->
+                            Text(
+                                text = message,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -191,12 +201,21 @@ fun RemindersScreen(
 
                             Button(
                                 onClick = {
-                                    if (title.isBlank()) return@Button
+                                    // 예정 날짜는 필수, 주행거리는 비우면 0(사용 안 함).
+                                    val parsedMileage = if (dueMileage.isBlank()) 0 else InputParsing.parseMileage(dueMileage)
+                                    val normalizedDueDate = InputParsing.normalizeIsoDate(dueDate)
+                                    formError = when {
+                                        title.isBlank() -> "알림 제목을 적어주세요."
+                                        normalizedDueDate == null -> "예정 날짜는 YYYY-MM-DD 형식의 실제 날짜로 적어주세요."
+                                        parsedMileage == null -> "주행거리는 숫자만 적어주세요."
+                                        else -> null
+                                    }
+                                    if (formError != null || parsedMileage == null || normalizedDueDate == null) return@Button
                                     viewModel.addManualReminder(
                                         vehicleId = activeVehicle.id,
                                         title = title,
-                                        dueDate = dueDate,
-                                        dueMileage = dueMileage.toIntOrNull() ?: 0
+                                        dueDate = normalizedDueDate,
+                                        dueMileage = parsedMileage
                                     )
                                     showAddAlert = false
                                 },

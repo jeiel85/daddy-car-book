@@ -30,6 +30,7 @@ import com.jeiel85.daddycarbook.ui.component.DadsTextField
 import com.jeiel85.daddycarbook.ui.navigation.Screen
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
 import com.jeiel85.daddycarbook.ui.viewmodel.VehicleViewModel
+import com.jeiel85.daddycarbook.util.InputParsing
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -80,8 +81,8 @@ fun VehicleFormScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val formattedMonth = String.format("%02d", sMonth + 1)
-                val formattedDay = String.format("%02d", sDay)
+                val formattedMonth = String.format(Locale.US, "%02d", sMonth + 1)
+                val formattedDay = String.format(Locale.US, "%02d", sDay)
                 onDateSelected("$sYear-$formattedMonth-$formattedDay")
             },
             calendar.get(Calendar.YEAR),
@@ -187,7 +188,7 @@ fun VehicleFormScreen(
                     value = currentMileage,
                     onValueChange = {
                         currentMileage = it
-                        mileageError = if (it.toIntOrNull() == null && it.isNotBlank()) "주행거리는 숫자만 적어주세요." else null
+                        mileageError = if (it.isNotBlank() && InputParsing.parseMileage(it) == null) "주행거리는 숫자만 적어주세요." else null
                     },
                     label = "아래 주행거리 (km)*",
                     placeholder = "예: 42000",
@@ -295,7 +296,13 @@ fun VehicleFormScreen(
                         nameError = "차량 별명/이름을 적어주세요."
                         return@DadsButton
                     }
-                    val mileageInt = currentMileage.toIntOrNull() ?: 0
+                    // 신규 등록에서 비워 두면 0km. 수정 중 비우거나, 적었는데 해석이 안 되면 0으로 덮어쓰지 않고 저장을 막는다
+                    // (예전에는 수정 화면에서 "12,345"·오타 하나로 기존 주행거리가 0이 됐다).
+                    val mileageInt = if (currentMileage.isBlank() && !isEditMode) 0 else InputParsing.parseMileage(currentMileage)
+                    if (mileageInt == null) {
+                        mileageError = "주행거리를 숫자로 적어주세요."
+                        return@DadsButton
+                    }
 
                     if (isEditMode && targetVehicle != null) {
                         viewModel.updateVehicle(

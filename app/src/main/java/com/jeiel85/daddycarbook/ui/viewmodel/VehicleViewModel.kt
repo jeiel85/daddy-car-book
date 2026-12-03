@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.jeiel85.daddycarbook.data.database.VehicleDatabase
+import com.jeiel85.daddycarbook.data.export.CsvExporter
 import com.jeiel85.daddycarbook.data.model.FuelRecord
 import com.jeiel85.daddycarbook.data.model.MaintenanceRecord
 import com.jeiel85.daddycarbook.data.model.Vehicle
@@ -211,7 +212,7 @@ class VehicleViewModel(
 
     // --- Helper to seed Default Reminders ---
     private suspend fun generateDefaultRemindersForVehicle(vehicleId: Long, mileage: Int, insExp: String, inspExp: String) {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
 
         // 1. Insurance reminder (14 days before expire)
@@ -284,46 +285,24 @@ class VehicleViewModel(
     // --- CSV Data Export Support ---
     fun exportDataToCSV(context: Context) {
         viewModelScope.launch {
-            val vehicles = allVehicles.value
-            val maintenance = allMaintenanceRecords.value
-            val fuel = allFuelRecords.value
+            // StateFlow.value는 구독자가 없으면 초기값(빈 목록)이거나 오래된 값일 수 있으므로
+            // 내보내기 시점에 DB에서 직접 한 번 읽는다.
+            val vehicles = repository.allVehicles.first()
+            val maintenance = repository.allMaintenanceRecords.first()
+            val fuel = repository.allFuelRecords.first()
 
             if (vehicles.isEmpty()) {
                 Toast.makeText(context, "내보낼 데이터가 없습니다. 차량을 먼저 등록해주세요.", Toast.LENGTH_SHORT).show()
                 return@launch
             }
 
-            val csvContent = StringBuilder()
-
-            // 1. Vehicles
-            csvContent.append("=== 차량 목록 ===\n")
-            csvContent.append("ID,차량명,등록번호,제조사,모델명,연식,현재주행거리(km),보험만기일,검사만기일\n")
-            for (v in vehicles) {
-                csvContent.append("${v.id},${v.name},${v.plateNumber},${v.manufacturer},${v.model},${v.year},${v.currentMileage},${v.insuranceExpireDate},${v.inspectionExpireDate}\n")
-            }
-            csvContent.append("\n\n")
-
-            // 2. Maintenance
-            csvContent.append("=== 정비 기록 목록 ===\n")
-            csvContent.append("ID,차량ID,정비종류,정비일자,수행시주행거리(km),비용(원),다음교체기한,다음교체주행거리(km),메모\n")
-            for (m in maintenance) {
-                val memoClean = m.memo.replace(",", " ").replace("\n", " ")
-                csvContent.append("${m.id},${m.vehicleId},${m.type},${m.date},${m.mileage},${m.cost},${m.nextDueDate},${m.nextDueMileage},${memoClean}\n")
-            }
-            csvContent.append("\n\n")
-
-            // 3. Fuel
-            csvContent.append("=== 주유 기록 목록 ===\n")
-            csvContent.append("ID,차량ID,주유일자,주유소금액(원),리터(L),주행거리(km),메모\n")
-            for (f in fuel) {
-                val memoClean = f.memo.replace(",", " ").replace("\n", " ")
-                csvContent.append("${f.id},${f.vehicleId},${f.date},${f.amount},${f.liters},${f.mileage},${memoClean}\n")
-            }
+            val csvContent = CsvExporter.build(vehicles, maintenance, fuel)
 
             try {
-                val fileName = "Family_Car_Record_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.csv"
+                val fileName = "Family_Car_Record_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.csv"
                 val file = File(context.cacheDir, fileName)
-                file.writeText(csvContent.toString(), charset("EUC-KR")) // Excel friendly encoding
+                // UTF-8 + BOM: 엑셀에서 한글이 깨지지 않으면서 EUC-KR에 없는 문자(이모지 등)도 잃지 않는다.
+                file.writeText(CsvExporter.UTF8_BOM + csvContent, CsvExporter.CSV_CHARSET)
 
                 val authority = "${context.packageName}.fileprovider"
                 val uri: Uri = FileProvider.getUriForFile(context, authority, file)

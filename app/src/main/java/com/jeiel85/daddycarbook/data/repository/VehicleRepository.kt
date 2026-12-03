@@ -27,7 +27,7 @@ class VehicleRepository(private val vehicleDao: VehicleDao) {
     }
 
     suspend fun deleteVehicle(vehicle: Vehicle) {
-        vehicleDao.deleteVehicle(vehicle)
+        vehicleDao.deleteVehicleWithRecords(vehicle)
     }
 
     fun getMaintenanceRecordsForVehicle(vehicleId: Long): Flow<List<MaintenanceRecord>> {

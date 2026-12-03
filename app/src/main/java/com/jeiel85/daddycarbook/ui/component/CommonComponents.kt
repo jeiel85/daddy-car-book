@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
+import com.jeiel85.daddycarbook.util.InputParsing
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -39,9 +40,10 @@ fun formatMileage(mileage: Int): String {
 // Calculate days remaining to a date. Returns: Pair(Days left, color coding)
 fun getDaysRemaining(dateString: String): Pair<Int, Color> {
     if (dateString.isEmpty()) return Pair(999, Color.Gray)
-    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     return try {
-        val targetDate = sdf.parse(dateString) ?: return Pair(999, Color.Gray)
+        // 예전 버전이 기기 로캘 숫자(예: ar-EG)로 저장한 날짜도 읽을 수 있게 ASCII로 바꿔서 해석한다.
+        val targetDate = sdf.parse(InputParsing.toAsciiDigits(dateString)) ?: return Pair(999, Color.Gray)
         val today = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)

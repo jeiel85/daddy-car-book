@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.jeiel85.daddycarbook.data.model.MaintenanceRecord
 import com.jeiel85.daddycarbook.ui.component.*
+import com.jeiel85.daddycarbook.util.InputParsing
 import com.jeiel85.daddycarbook.ui.navigation.Screen
 import com.jeiel85.daddycarbook.ui.theme.GoldYellow
 import com.jeiel85.daddycarbook.ui.theme.OrangeAccent
@@ -67,16 +68,17 @@ fun MaintenanceScreen(
     var recordToDelete by remember { mutableStateOf<MaintenanceRecord?>(null) }
     var costError by remember { mutableStateOf<String?>(null) }
     var mileageError by remember { mutableStateOf<String?>(null) }
+    var nextDueError by remember { mutableStateOf<String?>(null) }
 
     // Seed defaults
     val calendar = Calendar.getInstance()
     var selectedDateFormatted = remember {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         sdf.format(Date())
     }
 
     fun updateIntervals(cat: String, currentMil: Int) {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
         when (cat) {
             "엔진오일" -> {
@@ -122,6 +124,9 @@ fun MaintenanceScreen(
             mileage = activeVehicle?.currentMileage?.toString() ?: ""
             cost = ""
             memo = ""
+            costError = null
+            mileageError = null
+            nextDueError = null
             // Auto schedule next cycles
             updateIntervals(selectedCategory, activeVehicle?.currentMileage ?: 0)
         }
@@ -132,8 +137,8 @@ fun MaintenanceScreen(
         DatePickerDialog(
             context,
             { _, sYear, sMonth, sDay ->
-                val fm = String.format("%02d", sMonth + 1)
-                val fd = String.format("%02d", sDay)
+                val fm = String.format(Locale.US, "%02d", sMonth + 1)
+                val fd = String.format(Locale.US, "%02d", sDay)
                 if (isNext) {
                     nextDueDate = "$sYear-$fm-$fd"
                 } else {
@@ -220,7 +225,7 @@ fun MaintenanceScreen(
                                     selected = isSelected,
                                     onClick = { 
                                         selectedCategory = cat
-                                        updateIntervals(cat, mileage.toIntOrNull() ?: activeVehicle.currentMileage)
+                                        updateIntervals(cat, InputParsing.parseMileage(mileage) ?: activeVehicle.currentMileage)
                                     },
                                     label = { Text(cat, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -238,7 +243,7 @@ fun MaintenanceScreen(
                                     selected = isSelected,
                                     onClick = { 
                                         selectedCategory = cat
-                                        updateIntervals(cat, mileage.toIntOrNull() ?: activeVehicle.currentMileage)
+                                        updateIntervals(cat, InputParsing.parseMileage(mileage) ?: activeVehicle.currentMileage)
                                     },
                                     label = { Text(cat, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -295,7 +300,7 @@ fun MaintenanceScreen(
                     value = mileage,
                     onValueChange = {
                         mileage = it
-                        mileageError = if (it.toIntOrNull() == null) "주행거리는 숫자만 적어주세요." else null
+                        mileageError = if (InputParsing.parseMileage(it) == null) "주행거리는 숫자만 적어주세요." else null
                     },
                     label = "정비 당시 주행거리 (km)*",
                     placeholder = "예: 42000",
@@ -309,7 +314,7 @@ fun MaintenanceScreen(
                     value = cost,
                     onValueChange = {
                         cost = it
-                        costError = if (it.toLongOrNull() == null) "금액은 숫자만 정수로 적어주세요." else null
+                        costError = if (InputParsing.parseAmount(it) == null) "금액은 숫자만 정수로 적어주세요." else null
                     },
                     label = "정비 지출 비용 (원)*",
                     placeholder = "예: 75000",
@@ -359,6 +364,13 @@ fun MaintenanceScreen(
                         )
                     }
                 }
+                nextDueError?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
                 // Memo
                 DadsTextField(
@@ -373,11 +385,22 @@ fun MaintenanceScreen(
                 DadsButton(
                     text = "정비 내역 저장하기 💾",
                     onClick = {
-                        val mInt = mileage.toIntOrNull() ?: 0
-                        val cLong = cost.toLongOrNull() ?: 0L
+                        val mInt = InputParsing.parseMileage(mileage)
+                        val cLong = InputParsing.parseAmount(cost)
+                        // 다음 정비 주기는 선택 입력: 비우면 알림을 만들지 않고, 적었으면 형식이 맞아야 한다.
+                        val dueMileage = if (nextDueMileage.isBlank()) 0 else InputParsing.parseMileage(nextDueMileage)
+                        val normalizedDueDate = if (nextDueDate.isBlank()) "" else InputParsing.normalizeIsoDate(nextDueDate)
+                        val dueDateOk = normalizedDueDate != null
                         val finalCategory = if (selectedCategory == "기타 정비") customCategory else selectedCategory
-                        
-                        if (finalCategory.isBlank()) {
+
+                        if (mInt == null) mileageError = "주행거리는 숫자만 적어주세요."
+                        if (cLong == null) costError = "금액은 숫자만 정수로 적어주세요."
+                        nextDueError = when {
+                            !dueDateOk -> "다음 정비 기한일은 YYYY-MM-DD 형식의 실제 날짜로 적어주세요."
+                            dueMileage == null -> "다음 정비 주행거리는 숫자만 적어주세요."
+                            else -> null
+                        }
+                        if (finalCategory.isBlank() || mInt == null || cLong == null || dueMileage == null || normalizedDueDate == null) {
                             return@DadsButton
                         }
 
@@ -388,8 +411,8 @@ fun MaintenanceScreen(
                             mileage = mInt,
                             cost = cLong,
                             memo = memo,
-                            nextDueDate = nextDueDate,
-                            nextDueMileage = nextDueMileage.toIntOrNull() ?: 0
+                            nextDueDate = normalizedDueDate,
+                            nextDueMileage = dueMileage
                         )
                         showAddForm = false
                     },
