@@ -1,7 +1,20 @@
-Daddy Car Book is a simple, intuitive car maintenance and fueling ledger app tailored for dads. Avoid complicated automatic integrations and keep full control by tracking only what matters to you.
+Note the amount and the odometer when you fill up, and the app works out your fuel economy and when the next oil change is due.
 
-Key Features:
-1. Simple Fuel Logs: Record fuel costs, price per liter, gas stations, and notes effortlessly.
-2. Visual Monthly/Annual Statistics: Check your fuel expenses and efficiency through beautiful charts.
-3. Essential Maintenance Reminders: Stay ahead of engine oil, wiper, and tire replacements with local notifications.
-4. 100% Offline-First (Local-First): All your sensitive data is safely stored in your device's local Room database and never sent to cloud servers.
+The app's screens are in Korean.
+
+■ Fuel and charging
+Enter any two of amount, unit price and volume and the third is filled in. Economy is measured from one full tank to the next, and partial fills are added to the next full one. If you forgot to log a fill, mark it and that stretch is left out. Electric cars are logged in kWh.
+
+■ From a card message
+Share or copy the payment message from the station and the amount, date and place are filled in. The app does not ask for access to your messages.
+
+■ What is due
+Consumables are tracked by distance or time, whichever comes first, with an estimate of when that will be based on how you have been driving. Insurance and inspection dates are announced a week before and on the day. The intervals you start with are common values; check your owner's manual and change them to suit your car.
+
+■ Service history and statistics
+Make a PDF of the service history for a sale or a garage visit. See spending by month and by kind, cost per kilometre, and how your economy has changed.
+
+■ Files and backup
+Import Excel and CSV tables and export CSV. Choose a backup file once and it is updated whenever your log changes.
+
+Everything stays on your phone. No account, no ads, and the app has no internet permission.

@@ -5,7 +5,7 @@ To align the public profile of the **Daddy Car Book** (아빠 차 차계부) rep
 ## 1. Description
 Set the description under **About** to:
 ```text
-4050 아빠들을 위한 쉽고 직관적인 차량 주유비 및 정비 내역 관리 가계부 앱 (Android MVVM Room Local-First)
+주유와 정비를 적으면 연비와 소모품 교체 시기를 알려 주는 안드로이드 차계부 (Kotlin, Compose, Room)
 ```
 
 ## 2. Website URL
