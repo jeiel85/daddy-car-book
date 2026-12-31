@@ -56,13 +56,15 @@ class FilesTest {
     fun readsWhatVersionOneExported() {
         val old = "\uFEFF=== 차량 목록 ===\nID,차량명,등록번호,제조사,모델명,연식,현재주행거리(km),보험만기일,검사만기일\n3,아반떼,12가,현대,CN7,2022,42500,2027-03-10,\n\n\n" +
             "=== 정비 기록 목록 ===\nID,차량ID,정비종류,정비일자,수행시주행거리(km),비용(원),다음교체기한,다음교체주행거리(km),메모\n1,3,엔진오일,2026-06-01,38000,90000,2027-06-01,48000,\"5W, 30\"\n\n\n" +
-            "=== 주유 기록 목록 ===\nID,차량ID,주유일자,주유소금액(원),리터(L),주행거리(km),메모\n1,3,2026-10-01,65000,40.5,42000,셀프\n"
+            "=== 주유 기록 목록 ===\nID,차량ID,주유일자,주유소금액(원),리터(L),주행거리(km),메모\n1,3,2026-10-01,65000,40.5,42000,셀프\n2,3,2026-10-20,50000,0.0,42300,\n"
         val preview = TableImport.read(old.toByteArray(), "2026-12-31")
         assertEquals(emptyList<SkippedRow>(), preview.skipped)
         assertEquals(
             listOf(
                 Entry(carId = 0, kind = EntryKind.SERVICE, date = "2026-06-01", odometer = 38_000, amount = 90_000, items = "엔진오일", memo = "5W, 30"),
                 Entry(carId = 0, kind = EntryKind.FUEL, date = "2026-10-01", odometer = 42_000, amount = 65_000, volume = 40.5, memo = "셀프"),
+                // 1.0은 리터를 비운 주유를 0.0으로 적었다.
+                Entry(carId = 0, kind = EntryKind.FUEL, date = "2026-10-20", odometer = 42_300, amount = 50_000),
             ),
             preview.rows.map { it.entry },
         )

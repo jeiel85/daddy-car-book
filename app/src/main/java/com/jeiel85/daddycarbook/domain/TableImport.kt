@@ -67,7 +67,9 @@ object TableImport {
             if (row.count { it.isNotBlank() } < 2) return@forEachIndexed
             fun cell(column: Column): String =
                 at[column]?.let { row.getOrNull(it) }.orEmpty().let { if (it.length > 1 && it[0] == '\'' && it[1] in "=+-@") it.drop(1) else it }
-            when (val result = entry(::cell, today)) {
+            // 주유량 칸이 있고 구분과 항목이 없으면 주유만 적은 표다. 양을 비운 줄도 주유로 두어야 연비 구간이 끊긴다.
+            val fuelOnly = Column.VOLUME in at && Column.KIND !in at && Column.ITEM !in at
+            when (val result = entry(::cell, today, fuelOnly)) {
                 is String -> skipped += SkippedRow(index + 1, result)
                 is Entry -> rows += ImportRow(result, cell(Column.CAR).ifBlank { carNames[cell(Column.CAR_ID)].orEmpty() })
             }
@@ -76,7 +78,7 @@ object TableImport {
     }
 
     /** 읽은 기록이나, 읽지 못한 까닭. */
-    private fun entry(cell: (Column) -> String, today: String): Any {
+    private fun entry(cell: (Column) -> String, today: String, fuelOnly: Boolean): Any {
         val rawDate = cell(Column.DATE)
         val date = date(rawDate, today) ?: return if (rawDate.isBlank()) "날짜가 없음" else "날짜를 읽지 못함: $rawDate"
         val rawOdo = number(cell(Column.ODO))
@@ -96,7 +98,7 @@ object TableImport {
         val words = "$kindText $item".lowercase()
         val kind = when {
             EntryKind.entries.any { it.label == kindText } -> EntryKind.entries.first { it.label == kindText }
-            (volume ?: 0.0) > 0 || FUEL_WORDS.any { it in kindText.lowercase() } -> EntryKind.FUEL
+            fuelOnly || (volume ?: 0.0) > 0 || FUEL_WORDS.any { it in kindText.lowercase() } -> EntryKind.FUEL
             SERVICE_WORDS.any { it in words } || Cares.TEMPLATES.any { it.name in item || it.name in kindText } -> EntryKind.SERVICE
             amount == 0L && item.isBlank() && odometer != null -> EntryKind.ODO
             item.isNotBlank() && kindText.isBlank() && COST_CATEGORIES.none { it in item } -> EntryKind.SERVICE
