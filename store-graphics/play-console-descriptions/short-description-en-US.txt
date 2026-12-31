@@ -1,1 +1,1 @@
-A simple car care and fueling ledger designed for busy dads.
+A car log that works out fuel economy and tells you when service is due

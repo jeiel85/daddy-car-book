@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_fuel"
+        android:shortcutId="fuel"
+        android:shortcutShortLabel="@string/shortcut_fuel">
+        <intent
+            android:action="com.jeiel85.daddycarbook.FUEL"
+            android:targetClass="com.jeiel85.daddycarbook.MainActivity"
+            android:targetPackage="com.jeiel85.daddycarbook" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_odometer"
+        android:shortcutId="odometer"
+        android:shortcutShortLabel="@string/shortcut_odometer">
+        <intent
+            android:action="com.jeiel85.daddycarbook.ODO"
+            android:targetClass="com.jeiel85.daddycarbook.MainActivity"
+            android:targetPackage="com.jeiel85.daddycarbook" />
+    </shortcut>
+</shortcuts>

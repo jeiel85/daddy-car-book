@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">아빠 차 차계부</string>
+    <string name="share_label">차계부에 적기</string>
+    <string name="shortcut_fuel">주유 적기</string>
+    <string name="shortcut_odometer">주행거리 적기</string>
+    <string name="widget_label">차계부</string>
+    <string name="widget_description">연비와 다음에 챙길 일, 주유 적기 단추</string>
+    <string name="widget_empty">차를 먼저 등록해 주세요</string>
 </resources>

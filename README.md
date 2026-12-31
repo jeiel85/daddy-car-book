@@ -1,101 +1,53 @@
-# 아빠 차 차계부 — Daddy Car Book
+# 아빠 차 차계부
 
-> **4050 아빠들을 위한 쉽고 직관적인 차량 주유비 및 정비 내역 관리 가계부 앱**
+![아빠 차 차계부](docs/assets/feature-graphic.png)
 
-복잡한 내비게이션 연동, 블루투스 OBD 연결이나 어지러운 차트 대신, 아빠들이 가장 필요로 하는 **이번 달 누적 주유비**와 **주요 소모품 교체 리마인더**를 직관적이고 깔끔하게 관리해 주는 로컬 차계부 애플리케이션입니다.
+주유와 정비를 적어 두면 연비와 소모품 교체 시기를 알려 주는 안드로이드 차계부입니다. 기록은 휴대폰 안에만 저장되고, 앱에는 인터넷 권한이 없습니다.
 
----
+## 기능
 
-<p align="center">
-  <img src="docs/assets/feature-graphic.png" alt="아빠 차 차계부 Key Visual" width="700">
-</p>
+- **주유·충전**: 금액, 단가, 양 가운데 둘만 적으면 나머지를 계산합니다. 연비는 가득 채운 두 번 사이로만 세고, 덜 채운 주유는 다음에 함께 셉니다. 빠뜨린 주유가 있으면 그 구간은 빼서 틀린 연비를 보이지 않습니다
+- **정비·지출·주행거리**: 한 번에 여러 정비 항목, 보험·세차·통행료 같은 지출, 주유 없이 주행거리만 적기. 앞뒤 기록과 맞지 않는 주행거리는 저장하기 전에 묻습니다
+- **챙길 일**: 소모품은 거리와 기간 중 먼저 오는 쪽으로, 보험 만기와 검사는 날짜로 챙깁니다. 거리로 바꾸는 부품은 지금까지 달린 속도로 언제쯤인지 짐작합니다. 일주일 전과 당일 아침에 알립니다
+- **카드 문자 읽기**: 결제 문자를 공유하거나 복사하면 금액, 날짜, 주유소를 채웁니다. 문자함을 읽는 권한은 쓰지 않습니다
+- **통계**: 달마다 쓴 돈, 쓴 곳, 1km마다 든 돈, 연비 흐름
+- **파일**: 고른 파일에 자동 백업(쓰고 나서 다시 읽어 확인), 되살리기와 되돌리기, 엑셀(.xlsx)·CSV 가져오기, CSV 내보내기, 정비 이력 PDF
+- 차 여러 대, 전기차(km/kWh), 홈 화면 위젯, 앱 바로가기, 어두운 화면
 
----
+## 구조
 
-## 💵 핵심 가치 & 브랜딩
+MVVM 한 모듈입니다. 화면은 상태를 받아 그리고, 바꾸는 일은 `LedgerActions`로만 부탁합니다.
 
-- **직관성 최우선 (Simple Car Care)**: 복잡한 기능 없이, 이번 달 지출한 주유 금액과 평균 연비를 큼직하게 보여주어 즉각적인 유류비 모니터링을 돕습니다.
-- **철저한 개인정보 보호 (100% Local-First)**: 주유한 주유소 위치 정보, 차량 소모품 정비 메모 등 모든 데이터는 외부 클라우드 서버로 송신되지 않고 오직 기기 내부의 보안 로컬 데이터베이스에만 안전하게 저장됩니다.
-- **안전한 정비 리마인더 (Maintenance Reminder)**: 엔진오일, 브레이크 패드, 타이어 등 주요 소모품의 교체 예정 시점을 홈 화면의 경고 배너 및 시스템 푸시 알림을 통해 미리 안내하여 불필요한 고장을 예방합니다.
+| 패키지 | 맡은 일 |
+| --- | --- |
+| `domain` | 화면과 저장소를 모르는 규칙. 연비(`FuelMath`), 교체 시기(`Cares`), 카드 문자(`ReceiptParser`), 통계, 표·백업 형식, 1.0 장부 바꾸기(`OldBook`) |
+| `data` | Room 표와 마이그레이션, `LedgerRepository`(여러 표를 함께 바꾸는 일은 모두 트랜잭션), 설정, 파일 읽고 쓰기 |
+| `notification` | 장부에서 울릴 알람을 계산해 맞추고, 울릴 때 장부를 다시 읽어 글을 만듦 |
+| `report`, `widget` | 정비 이력 PDF, 홈 화면 위젯 |
+| `viewmodel` | 장부를 화면용 `Book`으로 정리, 저장·되돌리기·백업 흐름 |
+| `ui` | `theme`(색·글꼴), `components`(입력칸·번호판·주행거리계), `screens`(화면) |
 
----
+지킬 것
 
-## 🛠️ 기술 스택
+- 데이터베이스를 바꾸면 버전을 올리고 마이그레이션과 `MigrationTest`를 함께 고칩니다. `app/schemas/`에 표 구조가 남습니다. 장부를 비우고 새로 만드는 방식(`fallbackToDestructiveMigration`)은 쓰지 않습니다.
+- 차를 넣을 때 `REPLACE`를 쓰지 않습니다. 외래 키 때문에 그 차의 기록이 함께 지워집니다.
+- 모르는 값은 0이 아니라 비워 둡니다. 주행거리 0km나 주유량 0L가 섞이면 연비와 교체 시기가 틀어집니다.
+- 색은 기록의 종류와 급한 정도에만 쓰고, 옆에 늘 아이콘이나 글을 둡니다.
 
-| 영역 | 선택 기술 |
-|---|---|
-| **언어 (Language)** | Kotlin |
-| **UI 프레임워크** | Jetpack Compose, Material 3 |
-| **아키텍처 (Architecture)** | MVVM 아키텍처 |
-| **로컬 데이터베이스** | Room Database |
-| **비동기 처리** | Kotlin Coroutines & Flow |
-| **빌드 구성** | Gradle Kotlin DSL + 버전 카탈로그 (`libs.versions.toml`) |
-| **의존성 주입** | 수동 DI (Manual DI) |
+## 빌드와 확인
 
----
-
-## 📦 저장소 구조
-
-```text
-daddy-car-book/
-  app/
-    src/main/
-      java/com/jeiel85/daddycarbook/
-        data/         # Room Database, DAO 및 Entity 데이터 레이어
-        ui/
-          screens/    # 홈, 주유 등록, 정비 내역 등록, 리마인더 설정, 차량 관리 화면
-          theme/      # Charcoal & Turquoise 테마 디자인 시스템 (Theme.DaddyCarBook)
-          viewmodel/  # 애플리케이션 상태 관리 및 알림 로직 ViewModel
-      res/            # 다국어 리소스 및 드로어블 자산 (런처 아이콘 포함)
-  docs/               # 개인정보처리방침 및 랜딩 페이지 자산 (GitHub Pages 호스팅)
-  store-graphics/     # Google Play 스토어 등록용 그래픽 및 소개글
-```
-
----
-
-## 🚀 빠른 시작 (Quick Start)
-
-### 빌드 및 실행 요구조건
-
-- **JDK**: 17 이상
-- **Android SDK**: Platform 36
-- **Android Build Tools**: 36.0.0
-
-### 빌드 방법
-
-프로젝트 루트 디렉토리에서 아래 명령어로 로컬 빌드 및 테스트를 수행할 수 있습니다.
-
-**Windows PowerShell**:
 ```powershell
-# 빌드 및 컴파일
-.\gradlew.bat compileDebugSources
-# 유닛 테스트 실행
-.\gradlew.bat test
-# 디버그 APK 빌드
-.\gradlew.bat assembleDebug
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-**Linux / macOS / CI**:
-```bash
-./gradlew compileDebugSources
-./gradlew test
-./gradlew assembleDebug
-```
+JDK 21이 필요합니다. 시험은 모든 화면을 `app/build/screens/`에 그림으로 남기며, CI에서는 `screens` 산출물로 받습니다.
 
----
+- Application ID: `com.jeiel85.daddycarbook`
+- 버전: 2.0.0 (`versionCode` 3), minSdk 24, targetSdk 36
+- 릴리스 서명 파일은 `.keystore/`에만 두고 Git에 넣지 않습니다. 서명 값은 `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` 환경 변수로 넘깁니다.
+- `./gradlew :app:exportReleaseToDesktop`은 Play용 AAB와 릴리스 노트를 바탕화면 Build 폴더로 내보냅니다.
 
-## 🔐 릴리즈 빌드 및 서명 정책
+## 글꼴과 그림
 
-릴리즈 APK 및 AAB는 보안을 위해 로컬 환경 변수 주입을 지원합니다. Play Console 업로드 전에는 로컬 `.keystore/my-upload-key.jks`를 백업해두거나 아래 환경 변수를 명시해 실제 업로드 키로 서명해야 합니다.
-
-- `KEYSTORE_PATH`
-- `STORE_PASSWORD`
-- `KEY_PASSWORD`
-
-```bash
-# signed release APK 및 AAB 동시 빌드
-./gradlew assembleRelease bundleRelease
-
-# Play Console 제출용 AAB 및 다국어 릴리즈 노트를 바탕화면 Build 폴더로 내보내기
-./gradlew :app:exportReleaseToDesktop
-```
+- Pretendard: SIL Open Font License 1.1. 필요한 글자만 추려 이름을 바꿔 넣었고, 전문은 `app/src/main/assets/licenses/`에 있습니다.
+- 아이콘 원본: `art/icon-1024.png`
